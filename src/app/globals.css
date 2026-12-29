@@ -24,3 +24,12 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+/* Aura Rosegold Colour Palette */
+:root {
+  --ivory: #ECE8E3;
+  --champagne: #EAD6C6;
+  --rose-gold: #D3A6A5;
+  --taupe: #A78A89;
+  --mauve: #B47377;
+  --leather: #665552;
+}
