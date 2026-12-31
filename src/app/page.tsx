@@ -7,7 +7,6 @@ import {
   Menu,
   ArrowRight,
   MessageCircle,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -175,15 +174,38 @@ const anarkaliY = useTransform(boutiqueProgress, [0.74, 0.84], [35, 0]);
 
 const collectionTitleOpacity = useTransform(
   boutiqueProgress,
-  [0.82, 0.94],
+  [0.32, 0.43],
   [0, 1]
 );
 
 const collectionTitleY = useTransform(
   boutiqueProgress,
-  [0.82, 0.94],
-  [30, 0]
+  [0.32, 0.43],
+  [35, 0]
 );
+
+const brandPhoto1Opacity = useTransform(boutiqueProgress, [0.40, 0.53], [0, 1]);
+const brandPhoto1Y = useTransform(boutiqueProgress, [0.40, 0.53], [55, 0]);
+const brandPhoto2Opacity = useTransform(boutiqueProgress, [0.52, 0.65], [0, 1]);
+const brandPhoto2Y = useTransform(boutiqueProgress, [0.52, 0.65], [55, 0]);
+const brandPhoto3Opacity = useTransform(boutiqueProgress, [0.64, 0.77], [0, 1]);
+const brandPhoto3Y = useTransform(boutiqueProgress, [0.64, 0.77], [55, 0]);
+
+const brandLine1Opacity = useTransform(boutiqueProgress, [0.72, 0.79], [0, 1]);
+const brandLine1Y = useTransform(boutiqueProgress, [0.72, 0.79], [18, 0]);
+const brandLine1Blur = useTransform(boutiqueProgress, [0.72, 0.79], ["blur(14px)", "blur(0px)"]);
+const brandLine2Opacity = useTransform(boutiqueProgress, [0.76, 0.83], [0, 1]);
+const brandLine2Y = useTransform(boutiqueProgress, [0.76, 0.83], [18, 0]);
+const brandLine2Blur = useTransform(boutiqueProgress, [0.76, 0.83], ["blur(14px)", "blur(0px)"]);
+const brandLine3Opacity = useTransform(boutiqueProgress, [0.80, 0.87], [0, 1]);
+const brandLine3Y = useTransform(boutiqueProgress, [0.80, 0.87], [18, 0]);
+const brandLine3Blur = useTransform(boutiqueProgress, [0.80, 0.87], ["blur(14px)", "blur(0px)"]);
+const brandLine4Opacity = useTransform(boutiqueProgress, [0.84, 0.91], [0, 1]);
+const brandLine4Y = useTransform(boutiqueProgress, [0.84, 0.91], [18, 0]);
+const brandLine4Blur = useTransform(boutiqueProgress, [0.84, 0.91], ["blur(14px)", "blur(0px)"]);
+const brandLine5Opacity = useTransform(boutiqueProgress, [0.88, 0.96], [0, 1]);
+const brandLine5Y = useTransform(boutiqueProgress, [0.88, 0.96], [18, 0]);
+const brandLine5Blur = useTransform(boutiqueProgress, [0.88, 0.96], ["blur(14px)", "blur(0px)"]);
 
 
 const [active, setActive] = useState(0);
@@ -193,7 +215,7 @@ const [active, setActive] = useState(0);
 const heroShowcase = [
   {
     id: "blouse",
-    name: "Blouse Collection",
+    name: "Elegant Blouse  Collection",
     subtitle: "ELEGANT BLOUSE DESIGNS",
     image: "/hero/blouse.jpeg",
   },
@@ -260,6 +282,9 @@ const [selectedBabyAgeGroups, setSelectedBabyAgeGroups] = useState<
 >({});
   const [selectedWorkTypes, setSelectedWorkTypes] = useState<
     Record<string, string[]>
+  >({});
+  const [selectedProductImages, setSelectedProductImages] = useState<
+    Record<string, number>
   >({});
 
   const [customerName, setCustomerName] = useState("");
@@ -389,6 +414,12 @@ const displayedProducts =
   };
 
   const addToCart = (product: Product) => {
+    const quantity = productQuantities[product.id] || 0;
+
+if (quantity <= 0) {
+  alert("Please select at least 1 quantity!");
+  return;
+}
     const categoryName = getCategoryName(product.category_id);
     const isBlouse = categoryName === "Blouse";
 const isBabyDress = categoryName === "Baby Dress";
@@ -428,7 +459,7 @@ const newItem: CartItem = {
     ? Number(selectedBabyPricing?.price)
     : Number(product.price),
   size: selectedSize,
-  quantity: productQuantities[product.id] || 1,
+  quantity,
   image: getProductImage(product),
   category: categoryName,
   workTypes,
@@ -486,7 +517,8 @@ key
       )
     );
   };
-const placeDirectWhatsAppOrder = () => {
+
+const placeDirectWhatsAppOrder = async () => {
   if (!directOrderProduct) return;
 
   if (
@@ -499,7 +531,6 @@ const placeDirectWhatsAppOrder = () => {
   }
 
   const product = directOrderProduct;
-
   const selectedAge = selectedBabyAgeGroups[product.id];
 
   const babyPrice = product.baby_dress_pricing?.find(
@@ -510,12 +541,39 @@ const placeDirectWhatsAppOrder = () => {
     ? Number(babyPrice.price)
     : Number(product.price);
 
-  const quantity = productQuantities[product.id] || 1;
-
-  const imageUrls =
-    product.image_urls?.join(", ") || "Not available";
-
+  const quantity = productQuantities[product.id] || 0;
   const workTypes = selectedWorkTypes[product.id] || [];
+
+  const orderItem = {
+    product_id: product.product_id,
+    name: product.name,
+    price: unitPrice,
+    quantity,
+    image_urls: product.image_urls || [],
+    size: selectedSizes[product.id] || "",
+    age_group: selectedAge || "",
+    work_types: workTypes,
+  };
+if (quantity <= 0) {
+  alert("Please select at least 1 quantity!");
+  return;
+}
+  const totalAmount = unitPrice * quantity;
+
+  const { error } = await supabase.from("orders").insert({
+    customer_name: customerName.trim(),
+    customer_phone: customerPhone.trim(),
+    customer_address: customerAddress.trim(),
+    items: [orderItem],
+    total_amount: totalAmount,
+    status: "Pending Confirmation",
+  });
+
+  if (error) {
+    console.error("ORDER SAVE ERROR:", error);
+    alert("Order could not be saved. Please try again.");
+    return;
+  }
 
   const message = `Hello Swetha!
 
@@ -529,14 +587,13 @@ Address: ${customerAddress}
 PRODUCT DETAILS
 Product ID: ${product.product_id}
 Product: ${product.name}
-Price: ₹${unitPrice.toLocaleString("en-IN")} onwards
+Price: ₹${unitPrice.toLocaleString("en-IN")}
 Quantity: ${quantity}
-Calculated Amount: ₹${(unitPrice * quantity).toLocaleString("en-IN")}
-Product Images: ${imageUrls}
-${selectedSizes[product.id] ? `Size: ${selectedSizes[product.id]}` : ""}
-${selectedAge ? `Age Group: ${selectedAge}` : ""}
-${workTypes.length ? `Work Types: ${workTypes.join(", ")}` : ""}
-
+Total: ₹${totalAmount.toLocaleString("en-IN")}
+Size: ${orderItem.size}
+Age Group: ${orderItem.age_group}
+Work Types: ${workTypes.join(", ")}
+Image URLs: ${(orderItem.image_urls || []).join(", ")}
 Please confirm the final price and availability.`;
 
   window.open(
@@ -546,7 +603,9 @@ Please confirm the final price and availability.`;
 
   setDirectOrderProduct(null);
 };
-const placeWhatsAppOrder = () => {
+
+
+const placeWhatsAppOrder = async () => {
   if (cart.length === 0) {
     alert("Your bag is empty!");
     return;
@@ -558,6 +617,36 @@ const placeWhatsAppOrder = () => {
     !customerAddress.trim()
   ) {
     alert("Please fill in all customer details!");
+    return;
+  }
+if (cart.some((item) => item.quantity <= 0)) {
+  alert("Please select at least 1 quantity for every product!");
+  return;
+}
+  const orderItems = cart.map((item) => ({
+    product_id: item.id,
+    name: item.name,
+    category: item.category,
+    price: item.price,
+    quantity: item.quantity,
+    image: item.image || "",
+    size: item.size || "",
+    age_group: item.ageGroup || "",
+    work_types: item.workTypes || [],
+  }));
+
+  const { error } = await supabase.from("orders").insert({
+    customer_name: customerName.trim(),
+    customer_phone: customerPhone.trim(),
+    customer_address: customerAddress.trim(),
+    items: orderItems,
+    total_amount: startingPriceTotal,
+    status: "Pending Confirmation",
+  });
+
+  if (error) {
+    console.error("CART ORDER SAVE ERROR:", error);
+    alert("Order could not be saved. Please try again.");
     return;
   }
 
@@ -574,16 +663,16 @@ ORDER DETAILS
 
 ${cart
   .map(
-    (item) => `Product ID: ${item.id}
-Product: ${item.name}
+    (item) => `Product: ${item.name}
+Product ID: ${item.id}
 Category: ${item.category}
-Product Image: ${item.image || "Not available"}
-${item.size ? `Size: ${item.size}` : ""}
-${item.ageGroup ? `Age Group: ${item.ageGroup}` : ""}
-${item.workTypes.length ? `Work Types: ${item.workTypes.join(", ")}` : ""}
-Unit Price: ₹${item.price.toLocaleString("en-IN")} onwards
+Size: ${item.size || ""}
+Age Group: ${item.ageGroup || ""}
+Work Types: ${item.workTypes.join(", ")}
+Image URL: ${item.image || ""}
+Price: ₹${item.price.toLocaleString("en-IN")}
 Quantity: ${item.quantity}
-Calculated Amount: ₹${(item.price * item.quantity).toLocaleString("en-IN")}`
+Amount: ₹${(item.price * item.quantity).toLocaleString("en-IN")}`
   )
   .join("\n\n")}
 
@@ -708,6 +797,15 @@ Please confirm the final price and availability.`;
 
 
         <div className="flex items-center gap-5">
+          <Link
+  href="/my-orders"
+  className="flex items-center gap-2"
+>
+  <ShoppingBag size={21} className="text-[#665552]" />
+  <span className="hidden text-sm font-medium text-[#665552] sm:inline">
+    My Orders
+  </span>
+</Link>
           <button
  onClick={openProfile}
   className="flex items-center gap-2"
@@ -843,7 +941,7 @@ Please confirm the final price and availability.`;
 {/* IMMERSIVE BOUTIQUE ENTRANCE */}
 <section
   ref={boutiqueEntranceRef}
-  className="relative h-[350vh] bg-[#ECE8E3]"
+  className="relative h-[230vh] bg-[#ECE8E3]"
 >
   <div className="sticky top-0 h-screen overflow-hidden">
 
@@ -854,102 +952,132 @@ Please confirm the final price and availability.`;
   style={{ scale: boutiqueZoom }}
   className="absolute inset-0 bg-[#ECE8E3]"
 >
-  {/* COLLECTION SHOWCASE */}
-  <div className="absolute inset-0 flex flex-col justify-center px-4 py-12 sm:px-8 md:px-12">
-
-    <div className="mb-5 text-center sm:mb-8">
-      <p className="text-[9px] tracking-[5px] text-[#A78A89] sm:text-xs">
-        MADE WITH LOVE & ELEGANCE
+  {/* BRAND STORY SHOWCASE */}
+  <div className="absolute inset-0 flex flex-col items-center justify-center px-4 py-8 sm:px-8 md:px-12">
+    <motion.div
+      style={{ opacity: collectionTitleOpacity, y: collectionTitleY }}
+      className="w-full max-w-6xl text-center"
+    >
+      <p className="mb-2 text-[9px] font-medium tracking-[4px] text-[#B47377] sm:text-xs sm:tracking-[5px]">
+        OUR CRAFT • OUR PASSION
       </p>
 
-      <h2 className="mt-2 font-serif text-2xl text-[#665552] sm:text-4xl md:text-5xl">
-        Explore Our Collections
+      <h2 className="font-serif text-2xl font-bold leading-tight text-[#665552] sm:text-4xl md:text-5xl">
+        Where Tradition Meets Elegance
       </h2>
-    </div>
 
-    <div className="grid grid-cols-2 items-start gap-3 sm:gap-5 md:grid-cols-5">
+      <p className="mt-3 text-[10px] font-medium tracking-[2px] text-[#A78A89] sm:text-sm sm:tracking-[3px]">
+        Passion, Creativity &amp; Perfection.
+      </p>
 
-      {/* BLOUSE */}
-      <motion.div
-        style={{ opacity: blouseReveal, y: blouseY }}
-        className="overflow-hidden rounded-xl border border-[#D3A6A5]/60 bg-white shadow-lg"
-      >
-        <img
-          src="/collections/blouse.jpeg"
-          alt="Blouse Collection"
-          className="h-36 w-full object-cover object-top sm:h-56 md:h-[42vh]"
-        />
-        <p className="py-3 text-center font-serif text-sm text-[#665552] sm:text-lg">
-          Blouse
-        </p>
-      </motion.div>
+      <div className="mx-auto mt-4 grid max-w-4xl grid-cols-3 items-center gap-2 sm:mt-6 sm:gap-4">
+        {[
+          {
+            src: "/brand-gallery/boutique-1.jpeg",
+            alt: "Curated Crafts and Clothing boutique photo one",
+            opacity: brandPhoto1Opacity,
+            y: brandPhoto1Y,
+            delay: 0,
+          },
+          {
+            src: "/brand-gallery/boutique-2.jpeg",
+            alt: "Curated Crafts and Clothing boutique photo two",
+            opacity: brandPhoto2Opacity,
+            y: brandPhoto2Y,
+            delay: 0.7,
+          },
+          {
+            src: "/brand-gallery/boutique-3.jpeg",
+            alt: "Curated Crafts and Clothing boutique photo three",
+            opacity: brandPhoto3Opacity,
+            y: brandPhoto3Y,
+            delay: 1.4,
+          },
+        ].map((photo) => (
+          <motion.div
+            key={photo.src}
+            style={{ opacity: photo.opacity, y: photo.y }}
+            className="relative isolate aspect-square overflow-visible rounded-none"
+          >
+            {/* Warm brown glow stays behind each square photo */}
+            <motion.div
+              aria-hidden="true"
+              animate={{
+                opacity: [0.45, 0.9, 0.45],
+                scale: [0.92, 1.08, 0.92],
+              }}
+              transition={{
+                duration: 4.5,
+                delay: photo.delay,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="pointer-events-none absolute -inset-5 -z-10 rounded-full bg-[#8B5E3C] blur-2xl"
+            />
+            <motion.img
+              src={photo.src}
+              alt={photo.alt}
+              animate={{ y: [0, -9, 0] }}
+              transition={{
+                duration: 5,
+                delay: photo.delay,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="relative z-10 h-full w-full rounded-none object-cover shadow-[0_0_18px_rgba(102,85,82,0.22)]"
+            />
+          </motion.div>
+        ))}
+      </div>
 
-      {/* LEHENGA */}
-      <motion.div
-        style={{ opacity: lehengaReveal, y: lehengaY }}
-        className="overflow-hidden rounded-xl border border-[#D3A6A5]/60 bg-white shadow-lg"
-      >
-        <img
-          src="/collections/lehenga.jpeg"
-          alt="Lehenga Collection"
-          className="h-36 w-full object-cover object-top sm:h-56 md:h-[42vh]"
-        />
-        <p className="py-3 text-center font-serif text-sm text-[#665552] sm:text-lg">
-          Lehenga
-        </p>
-      </motion.div>
-
-      {/* BABY DRESS */}
-      <motion.div
-        style={{ opacity: babyDressReveal, y: babyDressY }}
-        className="overflow-hidden rounded-xl border border-[#D3A6A5]/60 bg-white shadow-lg"
-      >
-        <img
-          src="/collections/baby-dress.jpeg"
-          alt="Baby Dress Collection"
-          className="h-36 w-full object-cover object-top sm:h-56 md:h-[42vh]"
-        />
-        <p className="py-3 text-center font-serif text-sm text-[#665552] sm:text-lg">
-          Baby Dress
-        </p>
-      </motion.div>
-
-      {/* SALWAR */}
-      <motion.div
-        style={{ opacity: salwarReveal, y: salwarY }}
-        className="overflow-hidden rounded-xl border border-[#D3A6A5]/60 bg-white shadow-lg"
-      >
-        <img
-          src="/collections/salwar.jpeg"
-          alt="Salwar Collection"
-          className="h-36 w-full object-cover object-top sm:h-56 md:h-[42vh]"
-        />
-        <p className="py-3 text-center font-serif text-sm text-[#665552] sm:text-lg">
-          Salwar
-        </p>
-      </motion.div>
-
-      {/* ANARKALI */}
-      <motion.div
-        style={{ opacity: anarkaliReveal, y: anarkaliY }}
-        className="col-span-2 mx-auto w-1/2 overflow-hidden rounded-xl border border-[#D3A6A5]/60 bg-white shadow-lg md:col-span-1 md:mx-0 md:w-full"
-      >
-        <img
-          src="/collections/anarkali.jpeg"
-          alt="Anarkali Collection"
-          className="h-36 w-full object-cover object-top sm:h-56 md:h-[42vh]"
-        />
-        <p className="py-3 text-center font-serif text-sm text-[#665552] sm:text-lg">
-          Anarkali
-        </p>
-      </motion.div>
-
-    </div>
+      <div className="mx-auto mt-4 max-w-4xl space-y-1.5 text-[9px] leading-relaxed text-[#665552] sm:mt-5 sm:space-y-2 sm:text-xs md:text-sm">
+        {[
+          {
+            text: "🌸 Every blouse tells a beautiful story of tradition and style.",
+            opacity: brandLine1Opacity,
+            y: brandLine1Y,
+            filter: brandLine1Blur,
+          },
+          {
+            text: "✨ Thoughtfully crafted with passion, care, and creativity.",
+            opacity: brandLine2Opacity,
+            y: brandLine2Y,
+            filter: brandLine2Blur,
+          },
+          {
+            text: "🪡 Blending timeless designs with modern elegance.",
+            opacity: brandLine3Opacity,
+            y: brandLine3Y,
+            filter: brandLine3Blur,
+          },
+          {
+            text: "💗 Every detail is made to celebrate your unique beauty.",
+            opacity: brandLine4Opacity,
+            y: brandLine4Y,
+            filter: brandLine4Blur,
+          },
+          {
+            text: "🎀 At Curated Crafts & Clothing, we turn your vision into a beautiful creation.",
+            opacity: brandLine5Opacity,
+            y: brandLine5Y,
+            filter: brandLine5Blur,
+          },
+        ].map((line) => (
+          <motion.p
+            key={line.text}
+            style={{
+              opacity: line.opacity,
+              y: line.y,
+              filter: line.filter,
+            }}
+          >
+            {line.text}
+          </motion.p>
+        ))}
+      </div>
+    </motion.div>
   </div>
 </motion.div>
-
-
-
 
     {/* LEFT DOOR */}
     <motion.div
@@ -1052,14 +1180,26 @@ transition={{
             {[
               {
                 name: "Swetha",
+                photo: "/brand-gallery/swetha.jpeg",
                 role: "Online Business",
                 experience: "10 Years Experience",
+                points: [
+                  "10 years of experience in online business.",
+                  "Passionate about building a smooth and trusted online shopping experience.",
+                  "Focused on customer care, quality, and bringing beautiful designs to customers.",
+                ],
                 number: "01",
               },
               {
                 name: "Pooja Sri",
+                photo: "/brand-gallery/pooja-sri.jpeg",
                 role: "Stitching Specialist",
                 experience: "12 Years Experience",
+                points: [
+                  "12 years of professional stitching experience.",
+                  "Specialises in neat, precise stitching and beautiful finishing.",
+                  "From simple styles to customised and intricate designs, every creation is stitched with care.",
+                ],
                 number: "02",
               },
             ].map((person, index) => (
@@ -1085,10 +1225,12 @@ transition={{
                 }}
                 className="group border border-[#A78A89]/40 bg-[#ECE8E3] p-7 text-center shadow-sm transition duration-500 hover:-translate-y-2 hover:shadow-xl md:p-8"
               >
-                <div className="mx-auto mb-7 flex h-64 w-full max-w-xs items-center justify-center overflow-hidden bg-[#D3A6A5]/30 transition duration-500 group-hover:bg-[#D3A6A5]/50">
-                  <Sparkles
-                    size={46}
-                    className="text-[#B47377] transition duration-500 group-hover:scale-125"
+                <div className="relative mx-auto mb-7 h-64 w-full max-w-xs overflow-hidden bg-[#D3A6A5]/20 shadow-[0_12px_30px_rgba(102,85,82,0.14)]">
+                  <img
+                    src={person.photo}
+                    alt={`${person.name} - Curated Crafts & Clothing`}
+                    className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                    loading="lazy"
                   />
                 </div>
 
@@ -1101,6 +1243,33 @@ transition={{
                 <p className="text-xs tracking-[3px] text-[#A78A89]">
                   {person.experience}
                 </p>
+                <div className="mt-6 space-y-3 text-left">
+                  {person.points.map((point, pointIndex) => (
+                    <motion.p
+                      key={point}
+                      initial={{
+                        opacity: 0,
+                        y: 14,
+                        filter: "blur(10px)",
+                      }}
+                      whileInView={{
+                        opacity: 1,
+                        y: 0,
+                        filter: "blur(0px)",
+                      }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{
+                        duration: 0.9,
+                        delay: 0.2 + pointIndex * 0.2,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="text-sm leading-7 text-[#665552]"
+                    >
+                      <span className="mr-2 text-[#B47377]">✦</span>
+                      {point}
+                    </motion.p>
+                  ))}
+                </div>
               </motion.div>
             ))}
           </div>
@@ -1188,7 +1357,7 @@ transition={{
             opacity: 0,
             y: 50,
             scale: 0.96,
-            filter: "blur(8px)",
+            filter: "blur(16px)",
           }}
           whileInView={{
             opacity: 1,
@@ -1196,17 +1365,17 @@ transition={{
             scale: 1,
             filter: "blur(0px)",
           }}
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: false, amount: 0.08, margin: "0px 0px -8% 0px" }}
           transition={{
-            duration: 0.8,
-            delay: index * 0.1,
+            duration: 1.25,
+            delay: index * 0.16,
             ease: [0.22, 1, 0.36, 1],
           }}
           whileHover={{
             y: -5,
             transition: { duration: 0.3 },
           }}
-          className="group relative h-[210px] overflow-hidden bg-[#D3A6A5] shadow-sm sm:h-[260px] md:h-[280px] xl:h-[300px]"
+          className="group relative h-[170px] overflow-hidden bg-[#D3A6A5] shadow-sm sm:h-[195px] md:h-[215px] xl:h-[230px]"
         >
           {category.image_url ? (
   <img
@@ -1259,9 +1428,9 @@ className="h-full w-full object-contain bg-[#ECE8E3] transition duration-700 eas
     duration: 0.6,
     ease: [0.22, 1, 0.36, 1],
   }}
- className="fixed inset-0 z-[60] min-h-screen overflow-y-auto bg-[#ECE8E3] px-6 py-20"
+ className="fixed inset-0 z-40 min-h-screen overflow-y-auto bg-[#ECE8E3] px-6 py-24"
 >
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-6xl">
             <button
              onClick={() => {
   setShowCategoryCollection(false);
@@ -1404,10 +1573,18 @@ className="h-full w-full object-contain bg-[#ECE8E3] transition duration-700 eas
                 Unable to load products: {loadError}
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {displayedProducts.map((product) => {
                   const isBlouse = selectedCategory === "Blouse";
                   const image = getProductImage(product);
+                  const productImages = (product.image_urls || [])
+                    .filter((url) => Boolean(url))
+                    .slice(0, 5);
+                  const activeImageIndex = Math.min(
+                    selectedProductImages[product.id] || 0,
+                    Math.max(productImages.length - 1, 0)
+                  );
+                  const activeImage = productImages[activeImageIndex] || image;
                   const isBabyDress = selectedCategory === "Baby Dress";
 
 const babyDressPricing = product.baby_dress_pricing || [];
@@ -1418,21 +1595,61 @@ const selectedBabyPrice = babyDressPricing.find(
                   return (
                     <div
                       key={product.id}
-                     className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-md"
+                     className="mx-auto flex h-full w-full max-w-[360px] flex-col overflow-hidden rounded-2xl border border-[#D3A6A5]/40 bg-white shadow-md transition duration-300 hover:-translate-y-1 hover:shadow-xl"
                     >
-                      {image ? (
-                        <img
-                          src={image}
-                          alt={product.name}
-                          className="h-48 w-full object-contain bg-[#ECE8E3]"
-                        />
-                      ) : (
-                        <div className="flex h-64 items-center justify-center bg-[#EAD6C6] text-[#A78A89]">
-                          Image not available
+                      {/* ONE PRODUCT CARD WITH ITS OWN IMAGE GALLERY */}
+                      <div className="bg-[#F7F3EF] p-3">
+                        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border border-[#D3A6A5]/25 bg-white">
+                          {activeImage ? (
+                            <img
+                              src={activeImage}
+                              alt={`${product.name} - Image ${activeImageIndex + 1}`}
+                              className="h-full w-full object-contain p-2"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-[#EAD6C6] text-sm text-[#A78A89]">
+                              Image not available
+                            </div>
+                          )}
+                          {productImages.length > 0 && (
+                            <span className="absolute bottom-3 right-3 rounded-full bg-[#665552]/85 px-3 py-1 text-[11px] tracking-wide text-white">
+                              {activeImageIndex + 1} / {productImages.length}
+                            </span>
+                          )}
                         </div>
-                      )}
 
-                      <div className="p-3">
+                        {productImages.length > 1 && (
+                          <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                            {productImages.map((url, index) => (
+                              <button
+                                key={`${url}-${index}`}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedProductImages((previous) => ({
+                                    ...previous,
+                                    [product.id]: index,
+                                  }))
+                                }
+                                aria-label={`View ${product.name} image ${index + 1}`}
+                                aria-pressed={activeImageIndex === index}
+                                className={`h-14 w-12 flex-shrink-0 overflow-hidden rounded-lg border-2 bg-white transition sm:h-16 sm:w-14 ${
+                                  activeImageIndex === index
+                                    ? "border-[#B47377] ring-2 ring-[#B47377]/20"
+                                    : "border-transparent hover:border-[#D3A6A5]"
+                                }`}
+                              >
+                                <img
+                                  src={url}
+                                  alt={`${product.name} thumbnail ${index + 1}`}
+                                  className="h-full w-full object-contain"
+                                />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-1 flex-col p-4">
 <h3 className="mb-1 text-xl font-semibold text-[#665552]">                          {product.name}
                         </h3>
 
@@ -1498,23 +1715,6 @@ const selectedBabyPrice = babyDressPricing.find(
   <p className="mt-3 text-xl font-bold text-[#B47377]">
     ₹{Number(product.price).toLocaleString("en-IN")} onwards
       </p>
-)}{/* CALCULATED PRICE */}
-{(!isBabyDress || selectedBabyPrice) && (
-  <div className="mt-3 rounded-lg bg-[#ECE8E3] p-3">
-    <p className="text-sm text-[#A78A89]">
-      Quantity: {productQuantities[product.id] || 1}
-    </p>
-
-    <p className="mt-1 text-base font-bold text-[#665552]">
-      Calculated Amount: ₹
-      {(
-        (isBabyDress
-          ? Number(selectedBabyPrice?.price || 0)
-          : Number(product.price)) *
-        (productQuantities[product.id] || 1)
-      ).toLocaleString("en-IN")}
-    </p>
-  </div>
 )}
 {/* SIZE - HIDDEN FOR BLOUSE AND BABY DRESS */}
                        {!isBlouse && !isBabyDress && (
@@ -1588,10 +1788,10 @@ const selectedBabyPrice = babyDressPricing.find(
       onClick={() =>
         setProductQuantities((previous) => ({
           ...previous,
-          [product.id]: Math.max(
-            1,
-            (previous[product.id] || 1) - 1
-          ),
+          [product.id]:Math.max(
+  0,
+  (previous[product.id] || 0) - 1
+),
         }))
       }
       className="h-9 w-9 rounded-full bg-[#EAD6C6] text-lg text-[#665552]"
@@ -1600,7 +1800,7 @@ const selectedBabyPrice = babyDressPricing.find(
     </button>
 
     <span className="min-w-5 text-center font-semibold text-[#665552]">
-      {productQuantities[product.id] || 1}
+      {productQuantities[product.id] || 0}
     </span>
 
     <button
@@ -1608,7 +1808,7 @@ const selectedBabyPrice = babyDressPricing.find(
       onClick={() =>
         setProductQuantities((previous) => ({
           ...previous,
-          [product.id]: (previous[product.id] || 1) + 1,
+[product.id]: (previous[product.id] || 0) + 1,
         }))
       }
       className="h-9 w-9 rounded-full bg-[#EAD6C6] text-lg text-[#665552]"
@@ -1619,6 +1819,7 @@ const selectedBabyPrice = babyDressPricing.find(
 </div>                  
 <div className="mt-3 space-y-2">
   <button
+    disabled={(productQuantities[product.id] || 0) <= 0}
     onClick={() => addToCart(product)}
     className="w-full rounded-full bg-[#665552] px-5 py-3 font-medium text-white transition hover:bg-[#B47377]"
   >
@@ -1627,6 +1828,7 @@ const selectedBabyPrice = babyDressPricing.find(
   </button>
 
   <button
+  disabled={(productQuantities[product.id] || 0) <= 0}
     onClick={() => setDirectOrderProduct(product)}
     className="w-full rounded-full border border-[#B47377] bg-white px-5 py-3 font-medium text-[#665552] transition hover:bg-[#EAD6C6]"
   >
@@ -1872,15 +2074,27 @@ const selectedBabyPrice = babyDressPricing.find(
     and beautiful creations.
   </p>
 
+ 
+<div className="mx-auto mt-10 flex max-w-xl flex-col items-center justify-center gap-4 sm:flex-row sm:gap-8">
+  {/* WHATSAPP BUTTON */}
   <a
     href="https://wa.me/918903294312"
     target="_blank"
     rel="noreferrer"
-    className="mx-auto mt-10 inline-flex items-center gap-3 bg-[#B47377] px-8 py-4 text-sm text-[#ECE8E3] shadow-md transition duration-300 hover:-translate-y-1 hover:bg-[#A78A89]"
+    className="inline-flex items-center gap-3 bg-[#B47377] px-8 py-4 text-sm text-[#ECE8E3] shadow-md transition duration-300 hover:-translate-y-1 hover:bg-[#A78A89] animate-[float_3s_ease-in-out_infinite]"
   >
     <MessageCircle size={18} />
     CONTACT ON WHATSAPP
   </a>
+
+  {/* CONTACT NUMBER BOX */}
+  <a
+    href="tel:+918903294312"
+    className="inline-flex items-center gap-3 bg-[#B47377] px-8 py-4 text-sm font-medium tracking-wide text-[#ECE8E3] shadow-md transition duration-300 hover:-translate-y-1 hover:bg-[#A78A89] animate-[float_3s_ease-in-out_infinite] [animation-delay:0.5s]"
+  >
+    CONTACT: 8903294312
+  </a>
+</div>
 
   {/* BOUTIQUE ADDRESSES */}
   <div className="mx-auto mt-16 max-w-5xl">

@@ -101,7 +101,7 @@ export default function AdminLogin() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter admin password"
+placeholder="Enter your password"
                   className="w-full bg-transparent py-3.5 text-sm text-[#665552] outline-none"
                 />
 
