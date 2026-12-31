@@ -12,6 +12,7 @@ import {
   ArrowUpRight,
   ClipboardList,
   RefreshCw,
+  IndianRupee,
 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -31,6 +32,7 @@ export default function AdminDashboard() {
     orders: 0,
     customers: 0,
     pending: 0,
+    amount: 0,
   });
 
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
@@ -49,9 +51,9 @@ export default function AdminDashboard() {
           .from("products")
           .select("*", { count: "exact", head: true }),
 
-       supabase
-  .from("categories")
-  .select("*"),
+        supabase
+          .from("categories")
+          .select("*", { count: "exact" }),
 
         supabase
           .from("orders")
@@ -63,29 +65,12 @@ export default function AdminDashboard() {
 
       // PRODUCTS
       if (productsResult.error) {
-        console.error(
-          "PRODUCT ERROR:",
-          productsResult.error.message,
-          productsResult.error.code
-        );
+        console.error("PRODUCT ERROR:", productsResult.error);
       }
 
       // CATEGORIES
       if (categoriesResult.error) {
-        console.error(
-          "CATEGORY ERROR MESSAGE:",
-          categoriesResult.error.message
-        );
-
-        console.error(
-          "CATEGORY ERROR CODE:",
-          categoriesResult.error.code
-        );
-
-        console.error(
-          "FULL CATEGORY ERROR:",
-          JSON.stringify(categoriesResult.error)
-        );
+        console.error("CATEGORY ERROR:", categoriesResult.error);
       }
 
       // ORDERS
@@ -97,23 +82,38 @@ export default function AdminDashboard() {
 
       const orders: RecentOrder[] = ordersResult.data || [];
 
+      // UNIQUE CUSTOMERS
       const uniqueCustomers = new Set(
         orders
           .map((order) => order.customer_phone?.trim())
           .filter(Boolean)
       );
 
+      // TOTAL AMOUNT
+      const totalAmount = orders.reduce(
+        (total, order) =>
+          total + Number(order.total_amount || 0),
+        0
+      );
+
+      // PENDING ORDERS
+      const pendingOrders = orders.filter(
+        (order) => order.status === "Pending Confirmation"
+      ).length;
+
+      // UPDATE DASHBOARD STATS
       setStats({
         products: productsResult.count || 0,
         categories: categoriesResult.count || 0,
         orders: orders.length,
         customers: uniqueCustomers.size,
-        pending: orders.filter(
-          (order) => order.status === "Pending Confirmation"
-        ).length,
+        pending: pendingOrders,
+        amount: totalAmount,
       });
 
+      // RECENT ORDERS
       setRecentOrders(orders.slice(0, 5));
+
     } catch (error) {
       console.error("DASHBOARD ERROR:", error);
       alert("Something went wrong while loading dashboard.");
@@ -124,6 +124,13 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     void fetchDashboardData();
+
+    // AUTOMATIC DASHBOARD REFRESH
+    const interval = setInterval(() => {
+      void fetchDashboardData();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, [fetchDashboardData]);
 
   const menuItems = [
@@ -184,11 +191,18 @@ export default function AdminDashboard() {
       icon: Users,
       href: "/admin/customers",
     },
+    {
+      label: "Total Amount",
+      value: `₹${stats.amount.toLocaleString("en-IN")}`,
+      icon: IndianRupee,
+      href: "/admin/orders",
+    },
   ];
 
   return (
     <main className="min-h-screen bg-[#ECE8E3]">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D3A6A5]/50 bg-white/60 px-6 py-5 md:px-10">
+      {/* HEADER */}
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#D3A6A5]/50 bg-white/60 px-4 py-5 sm:px-6 md:px-10">
         <div>
           <h1 className="text-xl font-serif font-semibold text-[#665552]">
             Curated Crafts & Clothing
@@ -199,10 +213,10 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-2 sm:gap-3">
           <button
-            onClick={fetchDashboardData}
-            className="flex items-center gap-2 rounded-xl border border-[#D3A6A5] px-4 py-2 text-sm text-[#665552] hover:bg-[#EAD6C6]"
+            onClick={() => void fetchDashboardData()}
+            className="flex items-center gap-2 rounded-xl border border-[#D3A6A5] px-3 py-2 text-sm text-[#665552] hover:bg-[#EAD6C6] sm:px-4"
           >
             <RefreshCw size={17} />
             Refresh
@@ -213,7 +227,7 @@ export default function AdminDashboard() {
               await supabase.auth.signOut();
               window.location.href = "/admin/login";
             }}
-            className="flex items-center gap-2 rounded-xl border border-[#D3A6A5] px-4 py-2 text-sm text-[#665552] hover:bg-[#EAD6C6]"
+            className="flex items-center gap-2 rounded-xl border border-[#D3A6A5] px-3 py-2 text-sm text-[#665552] hover:bg-[#EAD6C6] sm:px-4"
           >
             <LogOut size={17} />
             Logout
@@ -221,9 +235,13 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-7xl px-6 py-10 md:px-10">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:px-10 md:py-10">
+
+        {/* WELCOME */}
         <div className="mb-9">
-          <p className="text-sm text-[#A78A89]">Welcome back,</p>
+          <p className="text-sm text-[#A78A89]">
+            Welcome back,
+          </p>
 
           <h2 className="mt-1 text-3xl font-serif text-[#665552]">
             Admin Dashboard
@@ -234,7 +252,8 @@ export default function AdminDashboard() {
           </p>
         </div>
 
-        <div className="mb-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* STAT CARDS */}
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {statCards.map((item) => {
             const Icon = item.icon;
 
@@ -242,7 +261,7 @@ export default function AdminDashboard() {
               <Link
                 href={item.href}
                 key={item.label}
-                className="rounded-2xl border border-[#D3A6A5]/50 bg-white/70 p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                className="min-w-0 rounded-2xl border border-[#D3A6A5]/50 bg-white/70 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:p-6"
               >
                 <div className="mb-5 flex items-center justify-between">
                   <div className="rounded-xl bg-[#EAD6C6] p-3 text-[#665552]">
@@ -259,7 +278,7 @@ export default function AdminDashboard() {
                   {item.label}
                 </p>
 
-                <h3 className="mt-2 text-3xl font-semibold text-[#665552]">
+                <h3 className="mt-2 break-words text-2xl font-semibold text-[#665552] sm:text-3xl">
                   {loading ? "..." : item.value}
                 </h3>
               </Link>
@@ -267,9 +286,10 @@ export default function AdminDashboard() {
           })}
         </div>
 
+        {/* PENDING ORDERS */}
         <Link
           href="/admin/order-status"
-          className="mb-10 flex items-center justify-between rounded-2xl bg-[#B47377] p-6 text-white shadow-sm"
+          className="mb-10 flex items-center justify-between gap-4 rounded-2xl bg-[#B47377] p-5 text-white shadow-sm sm:p-6"
         >
           <div>
             <p className="text-sm text-white/80">
@@ -288,6 +308,7 @@ export default function AdminDashboard() {
           <ArrowUpRight size={26} />
         </Link>
 
+        {/* RECENT ORDERS */}
         <section className="mb-10">
           <h2 className="mb-5 text-xl font-serif text-[#665552]">
             Recent Orders
@@ -307,10 +328,10 @@ export default function AdminDashboard() {
                 {recentOrders.map((order) => (
                   <div
                     key={order.id}
-                    className="flex flex-wrap items-center justify-between gap-4 p-5"
+                    className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center sm:gap-4"
                   >
-                    <div>
-                      <h3 className="font-semibold text-[#665552]">
+                    <div className="min-w-0">
+                      <h3 className="break-words font-semibold text-[#665552]">
                         {order.customer_name}
                       </h3>
 
@@ -325,7 +346,7 @@ export default function AdminDashboard() {
                       </p>
                     </div>
 
-                    <div className="text-right">
+                    <div className="text-left sm:text-right">
                       <p className="font-semibold text-[#665552]">
                         ₹
                         {Number(
@@ -352,12 +373,13 @@ export default function AdminDashboard() {
           </Link>
         </section>
 
+        {/* QUICK MANAGEMENT */}
         <section>
           <h2 className="mb-5 text-xl font-serif text-[#665552]">
             Quick Management
           </h2>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {menuItems.map((item) => {
               const Icon = item.icon;
 
@@ -365,13 +387,13 @@ export default function AdminDashboard() {
                 <Link
                   key={item.title}
                   href={item.href}
-                  className="flex items-center gap-4 rounded-2xl border border-[#D3A6A5]/40 bg-white p-5 transition hover:shadow-md"
+                  className="flex min-w-0 items-center gap-4 rounded-2xl border border-[#D3A6A5]/40 bg-white p-5 transition hover:shadow-md"
                 >
-                  <div className="rounded-xl bg-[#EAD6C6] p-3 text-[#665552]">
+                  <div className="shrink-0 rounded-xl bg-[#EAD6C6] p-3 text-[#665552]">
                     <Icon size={22} />
                   </div>
 
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <h3 className="font-semibold text-[#665552]">
                       {item.title}
                     </h3>
@@ -383,7 +405,7 @@ export default function AdminDashboard() {
 
                   <ArrowUpRight
                     size={18}
-                    className="text-[#A78A89]"
+                    className="shrink-0 text-[#A78A89]"
                   />
                 </Link>
               );
