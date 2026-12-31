@@ -503,9 +503,14 @@ export default function ProductsPage() {
         {/* ADD / EDIT PRODUCT FORM */}
         {showForm && (
           <form
-            onSubmit={saveProduct}
-            className="space-y-5 rounded-2xl border border-[#D3A6A5]/50 bg-white p-5 shadow-sm md:p-7"
-          >
+  onSubmit={saveProduct}
+  className="space-y-5 rounded-2xl border border-[#D3A6A5]/50 bg-white p-5 text-[#665552] shadow-sm md:p-7
+  [&_input]:text-[#665552]
+  [&_textarea]:text-[#665552]
+  [&_select]:text-[#665552]
+  [&_input::placeholder]:text-[#B9A9A5]
+  [&_textarea::placeholder]:text-[#B9A9A5]"
+>
             <div className="flex items-center justify-between border-b border-[#ECE8E3] pb-4">
               <div>
                 <h2 className="font-serif text-2xl font-semibold text-[#665552]">
